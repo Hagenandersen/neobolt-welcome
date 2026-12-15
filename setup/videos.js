@@ -12,6 +12,7 @@ window.NB_SETUP_VIDEOS = {
   legal:     { title: "Why we ask for your legal name and EIN",        target: "40 sec", url: "" },
   domain:    { title: "Connect your domain (access or one record)",    target: "90 sec", url: "" },
   photos:    { title: "Send your logo and job photos",                 target: "40 sec", url: "" },
+  story:     { title: "Your story: why it matters (real words, real photos)", target: "40 sec", url: "" },
   crm:       { title: "Log in to your CRM and get the app",            target: "60 sec", url: "" },
   phone:     { title: "Get your business number (stop at texting)",    target: "60 sec", url: "" },
   google:    { title: "Connect Google in your CRM",                    target: "45 sec", url: "" },

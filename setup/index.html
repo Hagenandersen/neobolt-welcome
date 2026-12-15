@@ -52,6 +52,7 @@ h2{margin:26px 0 4px;font-size:19px;line-height:1.25;color:#fff;letter-spacing:-
 .note.warn svg{color:var(--warn)}
 .note.good{background:rgba(123,227,138,.1);border-color:rgba(123,227,138,.45)}
 .note.good svg{color:var(--ok)}
+.note.hard{background:rgba(200,242,76,.14);border:1.5px solid var(--lime);font-size:15px}
 .note b{color:#fff}
 /* fields */
 .f{margin-top:18px}
@@ -172,6 +173,7 @@ kbd{font-family:inherit;font-size:inherit;padding:1px 6px;border-radius:6px;back
 .sw.cl::after{content:"Done right.";position:absolute;left:0;right:0;bottom:12px;text-align:center;font:800 18px/1 Fraunces,Georgia,serif;color:#2f2a22}
 /* uploads */
 .drop{display:block;margin-top:10px;padding:18px;border-radius:14px;border:2px dashed #47664d;background:var(--field);text-align:center;cursor:pointer;color:#e6eadf;font-weight:700}
+.drop svg{width:30px;height:30px;display:block;margin:0 auto 6px;color:var(--lime)}
 .drop small{display:block;font-weight:500;color:var(--mut);margin-top:4px}
 .files{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .files li.ok{color:var(--ok)}
@@ -207,7 +209,7 @@ kbd{font-family:inherit;font-size:inherit;padding:1px 6px;border-radius:6px;back
 </div>
 <div class="nav"><div class="in"><button class="btn ghost back" type="button" id="nbo-back">Back</button><button class="btn" type="button" id="nbo-next">Continue</button></div></div>
 </div>
-<script src="videos.js?v=1206"></script>
+<script src="videos.js?v=1215"></script>
 <script src="../draft/draft.js?v=1123"></script>
 <script>
 (function() {
@@ -230,7 +232,9 @@ var first = param("name", 40), biz = param("biz", 70);
 var planRaw = param("plan", 8).replace(/[^A-Za-z0-9]/g, "");
 var loc = param("loc", 40).replace(/[^A-Za-z0-9]/g, "");
 var site = param("site", 80).replace(/^https?:\/\//i, "").replace(/[^A-Za-z0-9.\-]/g, "");
-var clientRef = param("client", 60).toLowerCase().replace(/[^a-z0-9-]/g, "");
+var clientRef = (param("client", 60) || param("c", 60)).toLowerCase().replace(/[^a-z0-9-]/g, "");
+/* 15 Dec: story-only mode for existing clients: ?step=story&client=<client_slug> (or &biz=<Business> for older rows saved without a slug) */
+var STORY_ONLY = param("step", 12).toLowerCase() === "story";
 var SLOTS = /[?&]slots=1/.test(location.search);
 var PLAN15 = planRaw === "15";
 function slugify(b) { return b.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, ""); }
@@ -262,7 +266,7 @@ function $(sel, ctx) { return (ctx || document).querySelector(sel); }
 function $$(sel, ctx) { return Array.prototype.slice.call((ctx || document).querySelectorAll(sel)); }
 
 /* ================= storage (same key + wrapper relay as v1) ================= */
-var KEY = "nbsetup:" + SLUG + ":v1";
+var KEY = STORY_ONLY ? "nbsetup:story:" + SLUG + ":v1" : "nbsetup:" + SLUG + ":v1";
 var RELAYED = null;
 var PARENT_OK = ["https://neoboltsystems.com", "https://www.neoboltsystems.com"];
 var PARENT = (function() {
@@ -359,6 +363,7 @@ var SCREENS = [
   { id: "hours", t: "Hours and calls", req: ["hours", "public_phone", "numbers", "number_plan", "lead_alerts"], vid: "hours" },
   { id: "offer", t: "Offer and season", req: [], vid: "offer" },
   { id: "trust", t: "Trust and brand", req: [] },
+  { id: "story", t: "Your story", req: [], vid: "story" },
   { id: "goals", t: "Your numbers", req: [], vid: null },
   { id: "legal", t: "Texting approval", req: ["legal_name", "entity", "address"], vid: "legal" },
   { id: "domain", t: "Your domain", req: ["site_login"], vid: "domain", check: "domain" },
@@ -366,8 +371,14 @@ var SCREENS = [
   { id: "connect", t: "Connect accounts", req: [], vid: null },
   { id: "finish", t: "Done", req: [] }
 ];
+function idx(id) { for (var i = 0; i < SCREENS.length; i++) if (SCREENS[i].id === id) return i; return -1; }
+function stepLbl(id) { return "Step " + (idx(id) + 1) + " of " + SCREENS.length; }
+/* 15 Dec: "Your story" answer keys (optional). Also served alone: /setup?step=story&client=<client_slug> */
+var STORY_KEYS = ["story_start", "owner_background", "team", "proud_jobs", "customer_quotes", "why_choose", "process", "warranty_terms",
+  "certifications", "community", "local_knowledge", "faq_real", "price_ranges", "photo_upload", "photo_link", "video_ok", "interview_ok"];
+function storyFilled() { return STORY_KEYS.filter(function(k) { return filled(A[k]); }).length; }
 function goalsReq() { return PLAN15 ? ["jobs_channels", "jobs_month", "close_rate", "capacity", "job_log", "mark_source", "review_when", "goal_90"] : ["jobs_month", "close_rate", "capacity", "sources_now", "goal_90"]; }
-SCREENS[6].req = goalsReq();
+SCREENS[idx("goals")].req = goalsReq();
 function connectItems() {
   var a = [
     { c: "crm", t: "Log in to your CRM and get the app", s: "Where every call, text and lead lands", ic: "user", vid: "crm" },
@@ -476,7 +487,7 @@ var R_ = {};
 R_.start = function() {
   var hi = C.first ? "Hi " + esc(C.first) + ". Let's set up <span class=\"em\">" + esc(A.dba || C.biz || "your business") + "</span>." : "Let's get you <span class=\"em\">set up</span>.";
   var f = st.found;
-  var h = head("Step 1 of " + SCREENS.length, hi, "About <b>10 minutes</b>. Most of it fills itself in. It saves as you go, so you can stop and come back with the same link. No meeting needed.", "") + video("welcome") +
+  var h = head(stepLbl("start"), hi, "About <b>10 minutes</b>. Most of it fills itself in. It saves as you go, so you can stop and come back with the same link. No meeting needed.", "") + video("welcome") +
     (st.intro ? '<div class="note">' + svg("info") + "<span>" + esc(st.intro) + "</span></div>" : "") +
     F("dba", "Business name (the one customers see)", { r: 0, ph: "e.g. Temple Painting", from: C.card && A.dba === C.card.business ? "from your file" : "" }) +
     CH("trade", "What kind of work do you do?", TRADES.map(function(t) { return t.l; }), { single: 1, add: false }) +
@@ -498,7 +509,7 @@ function foundPanel(f) {
   if (f.towns && f.towns.length) items.push("<b>" + f.towns.length + " towns</b>: " + esc(f.towns.slice(0, 4).join(", ")) + (f.towns.length > 4 ? "..." : ""));
   if (f.hours) items.push("Hours: <b>" + esc(f.hours) + "</b>");
   if (f.googleLink) items.push("Google link saved");
-  var logo = f.logo ? '<div class="logo-prev"><img src="' + esc(f.logo) + '" alt="Logo found on your site" referrerpolicy="no-referrer" onerror="this.parentNode.hidden=true"><span style="font-size:14px;color:var(--mut)">Logo found. You confirm it in step 10.</span></div>' : "";
+  var logo = f.logo ? '<div class="logo-prev"><img src="' + esc(f.logo) + '" alt="Logo found on your site" referrerpolicy="no-referrer" onerror="this.parentNode.hidden=true"><span style="font-size:14px;color:var(--mut)">Logo found. You confirm it in step " + (idx("photos") + 1) + ".</span></div>' : "";
   if (!items.length && !logo) return '<div class="note warn">' + svg("info") + "<span>We couldn't find details on that page. No problem, just fill in the next screens.</span></div>";
   return '<div class="found"><h3>Found on your site. You will check each one as you go.</h3><ul>' + items.map(function(i) { return "<li>" + svg("ok", 3) + "<span>" + i + "</span></li>"; }).join("") + "</ul>" + logo + "</div>";
 }
@@ -512,7 +523,7 @@ R_.services = function() {
     var key = "price_" + slugify(s).slice(0, 30);
     return '<div class="f" style="margin-top:10px"><label for="p-' + key + '">' + esc(s) + '</label><input type="text" id="p-' + key + '" data-price="' + esc(s) + '" value="' + esc(priceFor(s)) + '" placeholder="e.g. $400 to $1,500"></div>';
   }).join("");
-  return head("Step 2 of " + SCREENS.length, "What do you <span class=\"em\">do</span>?", "Tap every service you offer. Add your own if it's missing.", "About 2 min") + video("services") +
+  return head(stepLbl("services"), "What do you <span class=\"em\">do</span>?", "Tap every service you offer. Add your own if it's missing.", "About 2 min") + video("services") +
     CH("services", "Services you offer", base, { r: 1, sep: "\n", suggest: f.maybeServices || [], from: (f.services || []).length ? "some from your site" : "" }) +
     (sel.length ? CH("best_jobs", "Which ones do you want MORE of?", sel, { r: 1, add: false, h: "Best money for your time. We push these first." }) : '<div class="f" data-f="best_jobs"></div>') +
     (sel.length ? '<div class="f" data-f="prices"><div class="lbl">' + lbl(best.length ? "Typical price for your best jobs" : "Typical price for your main services", 1) + '</div><span class="help">Rough is fine. Never shown publicly without your OK.</span>' + priceRows + "</div>" : '<div class="f" data-f="prices"></div>') +
@@ -531,7 +542,7 @@ R_.area = function() {
   var home = A.home_base || (C.card && C.card.city) || "";
   var f = st.found || {};
   var sugg = (f.towns || []).slice();
-  return head("Step 3 of " + SCREENS.length, "Where do you <span class=\"em\">work</span>?", "Every town gets its own page on your new site, so add every one you want jobs from.", "About 1 min") + video("area") +
+  return head(stepLbl("area"), "Where do you <span class=\"em\">work</span>?", "Every town gets its own page on your new site, so add every one you want jobs from.", "About 1 min") + video("area") +
     CH("towns", "Towns you serve, most important first", sugg, { r: 1, sep: "; ", addph: "Type a town and tap Add", from: sugg.length ? "some from your site" : "" }) +
     '<div class="two">' + F("home_base", "Where you drive from", { ph: "e.g. Fort Collins, CO" }).replace('value=""', 'value="' + esc(home) + '"') +
     R("radius", "How far will you drive?", ["10 miles", "20 miles", "30 miles", "50 miles", "60+ miles"]) + "</div>" +
@@ -546,7 +557,7 @@ R_.hours = function() {
     var sel = function(which, val) { return '<select data-hb="' + d + '" data-w="' + which + '" aria-label="' + d + " " + (which === "a" ? "opens" : "closes") + '"' + (r.on ? "" : " disabled") + ">" + times.map(function(t) { return "<option" + (t === val ? " selected" : "") + ">" + t + "</option>"; }).join("") + "</select>"; };
     return '<div class="hr"><button type="button" class="day" aria-pressed="' + !!r.on + '" data-day="' + d + '">' + d + "</button>" + sel("a", r.a) + sel("b", r.b) + "</div>";
   }).join("");
-  return head("Step 4 of " + SCREENS.length, "Hours and <span class=\"em\">calls</span>", "So every lead reaches you fast, and nothing gets missed while we switch things on.", "About 2 min") + video("hours") +
+  return head(stepLbl("hours"), "Hours and <span class=\"em\">calls</span>", "So every lead reaches you fast, and nothing gets missed while we switch things on.", "About 2 min") + video("hours") +
     '<div class="f" data-f="hours"><div class="lbl">' + lbl("Business hours", 1, st.found && st.found.hours && A.hours === st.found.hours ? "from your site" : "") + '</div><span class="help">Tap a preset, or tap days below and set times.</span>' +
     '<div class="chips">' + ["Mon to Fri, 8am to 5pm", "Mon to Sat, 7am to 6pm", "7 days, 8am to 8pm", "By appointment"].map(function(p) { return '<button type="button" class="chip" aria-pressed="' + (A.hours === p) + '" data-hpreset="' + esc(p) + '">' + svg("ok", 3) + esc(p) + "</button>"; }).join("") + "</div>" +
     '<div class="hrs">' + rows + '</div><label for="f-hours" class="help" style="margin-top:10px">Your hours (edit if needed)</label><textarea id="f-hours" data-k="hours" style="min-height:60px">' + esc(A.hours || "") + "</textarea></div>" +
@@ -579,7 +590,7 @@ function hoursText(hb) {
 R_.offer = function() {
   var busy = splitVal(A.busy_months, ", "), slow = splitVal(A.slow_months, ", ");
   var mchips = function(k, cur) { return '<div class="chips" data-chips="' + k + '" data-sep="comma">' + MONTHS.map(function(m) { return chipBtn(k, m, cur.indexOf(m) >= 0, false); }).join("") + "</div>"; };
-  return head("Step 5 of " + SCREENS.length, "Your offer and <span class=\"em\">season</span>", "Ads, posts and follow-ups need something real to say. Only pick offers you will honor.", "About 1 min") + video("offer") +
+  return head(stepLbl("offer"), "Your offer and <span class=\"em\">season</span>", "Ads, posts and follow-ups need something real to say. Only pick offers you will honor.", "About 1 min") + video("offer") +
     CH("offer_now", "What's your offer right now?", ["Free estimate", "$50 off your first job", "10% off for seniors and veterans", "Free add-on with any full job", "Seasonal special", "No offer right now"], { single: 1, sep: "\n", addph: "Or write your own offer" }) +
     CH("offers_ok", "Which offers would you run later?", ["Seasonal special", "Bundle (two services together)", "Yearly reminder for past customers", "Referral reward", "First-time customer discount", "Free add-on", "Commercial or HOA contract rate", "None for now"], { add: false }) +
     F("referral_reward", "What would you give for a referral?", { ph: "e.g. $50 off their next job", h: "Rewards are fine for referrals. Never for reviews: Google bans that." }) +
@@ -591,7 +602,7 @@ R_.offer = function() {
     R("past_customers", "Do you have a list of past customers?", ["Yes, in a spreadsheet", "Yes, in my CRM or invoicing app", "Only in my phone contacts", "No"], { h: "Past customers are the fastest jobs. We email them an offer with your OK." });
 };
 R_.trust = function() {
-  return head("Step 6 of " + SCREENS.length, "Trust and <span class=\"em\">brand</span>", "Your site and ads only say what's true. If you're not sure, pick No. We never claim it for you.", "About 1 min") +
+  return head(stepLbl("trust"), "Trust and <span class=\"em\">brand</span>", "Your site and ads only say what's true. If you're not sure, pick No. We never claim it for you.", "About 1 min") +
     R("licensed", "Are you licensed for this work?", ["Yes", "No", "Not required in my area"]) +
     (A.licensed === "Yes" ? F("license_number", "License number (optional)", { ph: "Shown on your site only if you want" }) : "") +
     R("insured", "Do you carry liability insurance?", ["Yes", "No"]) +
@@ -603,8 +614,41 @@ R_.trust = function() {
     F("social", "Your social pages", { t: "area", ph: "Facebook, Instagram, Nextdoor, Yelp links" }) +
     F("competitors", "Your main competitors", { ph: "Optional" });
 };
+R_.story = function() {
+  var files = st.storyFiles || [], n = storyFilled();
+  var kick = STORY_ONLY ? (C.biz || A.dba ? "For " + (A.dba || C.biz) : "Tell us about your business") : stepLbl("story") + ", optional";
+  return head(kick, "Your <span class=\"em\">story</span>", "This is what makes your site, posts and Google profile sound like <b>you</b>, not like every other company in town. Short answers are fine. Skip anything" + (STORY_ONLY ? "" : " (tap Continue)") + " and come back any time with the same link. It saves as you go.", "About 5 to 10 min") + video("story") +
+    (n ? '<p class="help" style="margin-top:10px">' + n + " of " + STORY_KEYS.length + " answered so far.</p>" : "") +
+    "<h2>How it started</h2>" +
+    F("story_start", "How and why you started", { t: "area", ph: "e.g. Started washing driveways with my dad's old machine in 2014. Went full time in 2018 when the waitlist hit 3 weeks." }) +
+    F("owner_background", "Your trade background", { t: "area", ph: "e.g. 12 years painting. Ran crews for a big outfit in Denver before going on my own." }) +
+    F("team", "Who's on the crew", { t: "area", ph: "e.g. Me, my brother Luis on every job, and Kayla runs the office. First names are fine." }) +
+    "<h2>Your work</h2>" +
+    F("proud_jobs", "2 or 3 jobs you're proudest of", { t: "area", h: "For each one: the town, what you did, and what made it hard.", ph: "e.g. Loveland: 3-story Victorian, full exterior repaint. Had to rebuild rotted trim and work around a steep slope." }) +
+    F("process", "What happens from first call to job done", { t: "area", ph: "e.g. You call or text, I come look within 2 days, written quote same day, we book a start date, walk-through with you at the end." }) +
+    F("price_ranges", "Typical price ranges you're OK showing", { t: "area", h: "Only what you're happy to show publicly. Leave blank to keep prices off your site.", ph: "e.g. House wash $250 to $450. Driveway $120 to $200." }) +
+    "<h2>Why people pick you</h2>" +
+    F("customer_quotes", "What customers say about you", { t: "area", h: "Paste your favorite reviews or texts, with their first name and town if you have it.", ph: "e.g. \"Showed up when he said and left it cleaner than he found it.\" Linda, Fort Collins" }) +
+    F("why_choose", "What you do that others in your area don't", { t: "area", ph: "e.g. I quote the same day and I'm on every single job myself." }) +
+    F("warranty_terms", "Your guarantee, in your own words", { t: "area", ph: "e.g. If you're not happy, we come back and fix it free. 2 years on labor." }) +
+    F("certifications", "Licenses, certifications, and brands or products you use", { t: "area", ph: "e.g. Licensed in CO #12345. Sherwin-Williams pro. PWNA member. We use SoftWash Systems." }) +
+    "<h2>Your area</h2>" +
+    F("community", "Local teams, charities, groups, or chamber you're part of", { t: "area", ph: "e.g. Sponsor the Loveland Little League. Member of the Windsor Chamber." }) +
+    F("local_knowledge", "Local conditions you deal with", { t: "area", h: "Weather, home types, HOAs, hard water, soil, anything locals would recognize.", ph: "e.g. Hard water spots on every window. Lots of Windsor HOAs need color approval first." }) +
+    F("faq_real", "Questions customers ask you the most", { t: "area", ph: "e.g. Do I need to be home? How long does it take? Is it safe for my plants and pets?" }) +
+    "<h2>Your real photos</h2>" +
+    '<div class="note hard">' + svg("image") + "<span><b>We only use your real photos on your site and posts.</b> Send 20 or more: you, your truck, your crew, and before and after shots. Tell us the town if you can. Phone pictures are perfect.</span></div>" +
+    '<div class="f" data-f="photo_upload"><div class="lbl">Upload job photos</div><label class="drop">' + svg("image") + ' Tap to choose photos<small>Photos or short videos, up to 25 MB each</small><input type="file" id="up-story" multiple accept="image/*,video/mp4,video/quicktime" hidden></label>' +
+    '<ul class="files" id="up-story-list">' + files.map(function(x) { return '<li class="ok">' + svg("ok", 3) + " " + esc(x) + "</li>"; }).join("") + "</ul>" +
+    (A.photo_upload && !files.length ? '<p class="help">' + esc(A.photo_upload) + "</p>" : "") + "</div>" +
+    F("photo_link", "Or paste a shared folder link", { t: "url", ph: "Google Drive, Dropbox, OneDrive or iCloud link", h: "Set it to 'anyone with the link can view'. Or text them to Hagen and type texted." }) +
+    "<h2>In your own words</h2>" +
+    R("video_ok", "OK to film a 30-second intro on your phone?", [{ v: "Yes", s: "We send you 3 simple prompts." }, { v: "Maybe, send me tips" }, { v: "No thanks" }]) +
+    R("interview_ok", "OK with a 15-minute call so we can write in your words?", [{ v: "Yes", s: "Hagen sets a time with you." }, { v: "Maybe later" }, { v: "No, use what I wrote" }]) +
+    (STORY_ONLY ? '<p class="status" id="story-status" role="status" aria-live="polite"></p><button type="button" class="btn" style="margin-top:16px" data-act="storysave">' + svg("ok", 3) + "Save my story</button>" : "");
+};
 R_.goals = function() {
-  var h = head("Step 7 of " + SCREENS.length, "Your <span class=\"em\">numbers</span>", "Your starting point. It's how we measure every extra job we bring you.", "About 1 min");
+  var h = head(stepLbl("goals"), "Your <span class=\"em\">numbers</span>", "Your starting point. It's how we measure every extra job we bring you.", "About 1 min");
   if (PLAN15) {
     h += CH("jobs_channels", "How do you get jobs today?", ["Word of mouth", "Repeat customers", "Google", "Facebook or Instagram", "Nextdoor", "Yelp", "Angi or Thumbtack", "Truck, yard signs or flyers", "Other"], { r: 1, add: false }) +
       '<div class="two">' + F("jobs_month", "Jobs a month right now", { r: 1, t: "number", h: "A rough number is fine." }) + F("capacity", "Most jobs a month you could handle", { r: 1, t: "number" }) + "</div>" +
@@ -623,7 +667,7 @@ R_.goals = function() {
   return h;
 };
 R_.legal = function() {
-  return head("Step 8 of " + SCREENS.length, "For the <span class=\"em\">texting</span> approval", "Phone carriers make every business register before it can text customers. Hagen files it for you. These must match your IRS or state records exactly.", "About 2 min") + video("legal") +
+  return head(stepLbl("legal"), "For the <span class=\"em\">texting</span> approval", "Phone carriers make every business register before it can text customers. Hagen files it for you. These must match your IRS or state records exactly.", "About 2 min") + video("legal") +
     '<div class="note">' + svg("lock") + "<span>Used only for the carrier registration. Your EIN never saves until you finish, and we never share it.</span></div>" +
     F("legal_name", "Legal business name", { r: 1, h: "Exactly as on your EIN letter or state filing, including LLC if you have one." }) +
     R("entity", "Business type", ["LLC", "Corporation", "Sole proprietor (no EIN)", "Partnership", "Not sure"], { r: 1 }) +
@@ -634,7 +678,7 @@ R_.legal = function() {
 };
 R_.domain = function() {
   var d = st.dns, opt = A.domain_option || "";
-  var h = head("Step 9 of " + SCREENS.length, "Your <span class=\"em\">domain</span>", "Your web address (like yourbusiness.com). We need to point part of it at your new site. You never share a password.", "About 3 min") + video("domain") +
+  var h = head(stepLbl("domain"), "Your <span class=\"em\">domain</span>", "Your web address (like yourbusiness.com). We need to point part of it at your new site. You never share a password.", "About 3 min") + video("domain") +
     '<div class="f" data-f="domain"><label for="f-domain">' + lbl("Your domain") + '</label><div class="addrow" style="margin-top:0"><input type="text" inputmode="url" id="f-domain" data-k="domain" value="' + esc(A.domain || "") + '" placeholder="yourbusiness.com" autocapitalize="off" autocorrect="off" spellcheck="false"><button type="button" class="btn small" data-act="dns">' + svg("search") + "Check it</button></div>" +
     '<p class="status" id="dns-status" role="status" aria-live="polite"></p></div>';
   if (d && d.ok) h += dnsPanel(d);
@@ -705,7 +749,8 @@ function optionPanel(opt, d) {
 R_.photos = function() {
   var f = st.found || {}, files = st.files || [];
   var styles = [{ v: "Maximalist", c: "mx", d: "Bold colors, big type. Stops the scroll." }, { v: "Minimalist", c: "mn", d: "White space, one clean photo. Calm and premium." }, { v: "Classic / Hometown", c: "cl", d: "Warm, your logo, before and after." }];
-  return head("Step 10 of " + SCREENS.length, "Logo and <span class=\"em\">photos</span>", "Real job photos beat stock every time. Phone pictures are perfect.", "About 2 min") + video("photos") +
+  return head(stepLbl("photos"), "Logo and <span class=\"em\">photos</span>", "Real job photos beat stock every time. Phone pictures are perfect.", "About 2 min") + video("photos") +
+    '<div class="note hard">' + svg("image") + "<span><b>We only use your real photos on your site and posts.</b> 20 or more is ideal: you, your truck, your crew, before and after.</span></div>" +
     (f.logo ? '<div class="f" data-f="logo_link"><div class="lbl">' + lbl("Your logo", 0, "from your site") + '</div><div class="logo-prev"><img src="' + esc(f.logo) + '" alt="Your logo" referrerpolicy="no-referrer"></div>' +
       R("logo_ok", "Is this your current logo?", ["Yes, use this one", "No, I'll upload or link the right one"]) + "</div>" : "") +
     '<div class="f"><div class="lbl">Upload photos, your logo or your customer list</div><label class="drop">' + svg("image") + ' Tap to choose files<small>Photos, PDF or spreadsheet, up to 25 MB each</small><input type="file" id="up" multiple accept="image/*,application/pdf,.csv,.xlsx,.xls,video/mp4,video/quicktime" hidden></label>' +
@@ -719,7 +764,7 @@ R_.photos = function() {
 };
 R_.connect = function() {
   var items = connectItems();
-  var h = head("Step 11 of " + SCREENS.length, "Connect your <span class=\"em\">accounts</span>", "Tap each one. Do what you can, then tap <b>Done</b>. Stuck? Tap <b>Help me</b> and we handle it, no meeting needed.", "About 10 min, best on a computer");
+  var h = head(stepLbl("connect"), "Connect your <span class=\"em\">accounts</span>", "Tap each one. Do what you can, then tap <b>Done</b>. Stuck? Tap <b>Help me</b> and we handle it, no meeting needed.", "About 10 min, best on a computer");
   items.forEach(function(i) {
     var done = !!st.checks[i.c], open = !done && st.openItem === i.c;
     h += '<details class="item' + (done ? " done" : "") + '" data-item="' + i.c + '"' + (open ? " open" : "") + '><summary><span class="ic">' + (done ? svg("ok", 3) : svg(i.ic)) + '</span><span class="it"><b>' + esc(i.t) + "</b><small>" + esc(i.s) + '</small></span><span class="badge">' + (done ? "Done" : st.helped && st.helped[i.c] ? "Help asked" : "To do") + "</span></summary>" +
@@ -762,8 +807,10 @@ function connectBody(c) {
 }
 R_.finish = function() {
   var p = progress(), items = [];
-  SCREENS.slice(0, 10).forEach(function(sc, i) { items.push({ ok: screenDone(sc), t: sc.t, go: i }); });
-  connectItems().forEach(function(c) { items.push({ ok: !!st.checks[c.c], t: c.t, go: 10, item: c.c, help: st.helped && st.helped[c.c] }); });
+  SCREENS.slice(0, idx("connect")).forEach(function(sc, i) { if (sc.id === "story") return; items.push({ ok: screenDone(sc), t: sc.t, go: i }); });
+  var storyN = storyFilled();
+  items.push({ ok: storyN >= 5, t: "Your story (optional" + (storyN ? ", " + storyN + " of " + STORY_KEYS.length + " answered" : "") + ")", go: idx("story") });
+  connectItems().forEach(function(c) { items.push({ ok: !!st.checks[c.c], t: c.t, go: idx("connect"), item: c.c, help: st.helped && st.helped[c.c] }); });
   var left = items.filter(function(i) { return !i.ok; }).length;
   return '<div class="big-ok">' + svg("ok", 3) + "</div>" + head("All set", left ? "Nice work, " + esc(C.first || "you're almost there") + "." : "You're <span class=\"em\">done</span>.",
     "We have everything you sent. <b>We'll text you when your site preview is ready.</b> Nothing goes live without your OK.", "") + video("finish") +
@@ -795,6 +842,7 @@ function render(focus) {
   st.pos = cur; saveLocal(st); /* local only: just opening a screen never creates a server draft */
 }
 function paint() {
+  if (STORY_ONLY) { $("#nbo-stepof").textContent = "Your story · " + storyFilled() + " of " + STORY_KEYS.length; return; }
   var p = progress();
   $("#nbo-stepof").textContent = (SCREENS[cur].id === "finish" ? "Done" : "Step " + (cur + 1) + " of " + SCREENS.length) + " · " + p.pct + "%";
   var bar = $("#nbo-bar"); bar.setAttribute("aria-valuenow", p.pct); bar.firstElementChild.style.width = p.pct + "%";
@@ -839,6 +887,7 @@ function setA(k, v) {
   if (k === "busy_months" || k === "slow_months") A.seasons = "Busy: " + (A.busy_months || "-") + ". Slow: " + (A.slow_months || "-") + ".";
   if (k === "photos_link" && filled(v)) st.checks.uploads = true;
   touch(); paintSoft();
+  if (STORY_ONLY && STORY_KEYS.indexOf(k) >= 0) storySaveSoon();
 }
 var ps; function paintSoft() { clearTimeout(ps); ps = setTimeout(paint, 250); }
 
@@ -909,9 +958,9 @@ function markDone(c) {
   st.openItem = nxt ? nxt.c : null; flush(); render(false);
   var el = nxt ? $('[data-item="' + nxt.c + '"]') : null; if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
-function upload(files) {
-  var list = $("#up-list"), folder = clientRef || SLUG;
-  st.files = st.files || [];
+function upload(files, story) {
+  var list = $(story ? "#up-story-list" : "#up-list"), folder = clientRef || SLUG;
+  st.files = st.files || []; st.storyFiles = st.storyFiles || [];
   Array.prototype.forEach.call(files, function(file) {
     var li = document.createElement("li"); li.textContent = "Uploading " + file.name + "..."; list.appendChild(li);
     if (file.size > 25 * 1024 * 1024) { li.className = "bad"; li.textContent = file.name + ": over 25 MB. Use a shared folder link instead."; return; }
@@ -920,8 +969,14 @@ function upload(files) {
       return fetch(r.url, { method: "PUT", headers: { "Content-Type": file.type || "application/octet-stream", "x-upsert": "false" }, body: file }).then(function(x) {
         if (!x.ok) { li.className = "bad"; li.textContent = file.name + ": that file type isn't allowed. Use a link instead."; return; }
         li.className = "ok"; li.innerHTML = svg("ok", 3) + " " + esc(file.name);
-        st.files.push(file.name);
-        A.uploads = st.files.length + " file(s) in Supabase storage bucket setup-uploads/" + folder + "/";
+        if (story) {
+          st.storyFiles.push(file.name);
+          A.photo_upload = st.storyFiles.length + " photo(s) from the story step in Supabase storage bucket setup-uploads/" + folder + "/";
+          if (STORY_ONLY) { storySaveSoon(); touch(); return; }
+        } else {
+          st.files.push(file.name);
+          A.uploads = st.files.length + " file(s) in Supabase storage bucket setup-uploads/" + folder + "/";
+        }
         st.checks.uploads = true; touch(); paint();
       });
     }).catch(function() { li.className = "bad"; li.textContent = file.name + ": upload failed. Use a link instead."; });
@@ -951,6 +1006,47 @@ function submit(force) {
       var s2 = $("#send-status"); if (s2) { s2.innerHTML = 'That didn\'t go through, but your answers are saved. Try again in a minute, or <a href="mailto:' + CONFIG.EMAIL + '">email Hagen</a>.'; s2.className = "status warn"; }
     });
 }
+var storyT, storySentHash = null;
+function storyPayload() {
+  var ans = {};
+  STORY_KEYS.forEach(function(k) { if (filled(A[k])) ans[k] = String(A[k]).slice(0, 6000); });
+  return ans;
+}
+function storySave(keep) {
+  clearTimeout(storyT);
+  var ans = storyPayload(), hash = JSON.stringify(ans), s = $("#story-status");
+  if (!Object.keys(ans).length) { if (s && keep !== "auto") { s.textContent = "Type an answer first. Anything helps."; s.className = "status warn"; } return; }
+  if (hash === storySentHash) { if (s && keep !== "auto") { s.textContent = "Saved. Hagen has your story."; s.className = "status"; } return; }
+  ans.story_saved_at = new Date().toISOString(); ans.story_source = "story page";
+  if (s) { s.textContent = "Saving..."; s.className = "status"; }
+  /* client_slug match = same row (DB upsert trigger merges answers, never blanks one out). Old rows saved as "client" match by business name. */
+  var payload = { client_slug: clientRef || "client", business: clientRef ? null : (biz || null), first_name: null, plan: null, answers: ans, steps_done: {}, user_agent: String(navigator.userAgent || "").slice(0, 200) };
+  fetch(CONFIG.SUPABASE_URL, { method: "POST", keepalive: keep === "leave", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json", Prefer: "return=minimal" }, body: JSON.stringify(payload) })
+    .then(function(r) {
+      if (!r.ok) throw new Error(r.status);
+      storySentHash = hash; st.storySentHash = hash; saveLocal(st);
+      var s2 = $("#story-status"); if (s2) { s2.textContent = "Saved. Hagen has your story. Add more any time with this same link."; s2.className = "status"; }
+      var pill = $("#nbo-saved"); if (pill) pill.textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }).catch(function() {
+      var s2 = $("#story-status"); if (s2) { s2.innerHTML = 'That didn\'t save to us yet, but it\'s kept on this device. Try again in a minute, or <a href="mailto:' + CONFIG.EMAIL + '">email Hagen</a>.'; s2.className = "status warn"; }
+    });
+}
+function storySaveSoon() { clearTimeout(storyT); storyT = setTimeout(function() { storySave("auto"); }, 4000); }
+/* prefill: only story keys come back (story_load RPC), and only into blanks */
+function storyLoad(cb) {
+  if (!clientRef && !biz) return cb && cb();
+  fetch(CONFIG.SUPABASE_URL.replace("/onboarding_responses", "/rpc/story_load"), { method: "POST", headers: { apikey: CONFIG.SUPABASE_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ p_slug: clientRef || (STORY_ONLY ? "client" : SLUG), p_biz: clientRef ? null : (biz || null) }) })
+    .then(function(r) { return r.ok ? r.json() : null; }).then(function(d) {
+      var got = 0;
+      if (d && d.answers) STORY_KEYS.forEach(function(k) { if (!filled(A[k]) && filled(d.answers[k])) { A[k] = String(d.answers[k]); got++; } });
+      if (d && d.business && !C.biz) C.biz = String(d.business).trim();
+      if (d && d.first_name && !C.first) C.first = String(d.first_name).trim();
+      if (STORY_ONLY && d && d.answers) storySentHash = st.storySentHash || null;
+      if (got) saveLocal(st);
+      if (cb) cb(got);
+    }).catch(function() { if (cb) cb(0); });
+}
 function copyText(text, done) {
   function fb() { try { var ta = document.createElement("textarea"); ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); var ok = document.execCommand("copy"); document.body.removeChild(ta); done(ok); } catch (e) { done(false); } }
   try { if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function() { done(true); }, fb); else fb(); } catch (e) { fb(); }
@@ -969,6 +1065,7 @@ function bind(root) {
   root.addEventListener("change", function(e) {
     var t = e.target;
     if (t.id === "up" && t.files && t.files.length) { upload(t.files); t.value = ""; return; }
+    if (t.id === "up-story" && t.files && t.files.length) { upload(t.files, true); t.value = ""; return; }
     if (t.hasAttribute && t.hasAttribute("data-hb")) { var d = t.getAttribute("data-hb"); st.hb[d] = st.hb[d] || { on: true, a: "8am", b: "5pm" }; st.hb[d][t.getAttribute("data-w")] = t.value; A.hours = hoursText(st.hb); $("#f-hours").value = A.hours; touch(); }
   });
   root.addEventListener("keydown", function(e) {
@@ -1022,6 +1119,7 @@ function bind(root) {
     if (act === "dnscheck") return runDns(true);
     if (act === "invited") { A.domain_invite_sent = "yes"; st.checks.domain = true; if (clientRef) assist({ action: "access", client: clientRef, platform: "Domain DNS", holder: hostOf(st.dns).n, note: "Client says they invited hagen@ at " + hostOf(st.dns).n }); flush(); toast("Thanks. We'll accept the invite and take it from here."); render(false); return; }
     if (act === "send") return submit(true);
+    if (act === "storysave") return storySave("click");
   });
   $("#nbo-screen").addEventListener("toggle", function(e) { if (e.target.matches && e.target.matches("details.item") && e.target.open) { st.openItem = e.target.getAttribute("data-item"); touch(); } }, true);
 }
@@ -1044,6 +1142,7 @@ function init() {
   if (biz && !A.dba) A.dba = biz;
   if (site && !A.domain) { A.domain = site; A.site_input = A.site_input || site; }
   bind(root);
+  if (STORY_ONLY) return initStory(root);
   /* land on the first unfinished screen (returning client) */
   cur = typeof st.pos === "number" && st.pos < SCREENS.length ? st.pos : 0;
   if (hadLocal) { for (var i = 0; i < SCREENS.length - 1; i++) if (!screenDone(SCREENS[i])) { cur = i; break; } }
@@ -1059,6 +1158,7 @@ function init() {
         render(false);
       } });
   }
+  storyLoad(function(got) { if (got && SCREENS[cur].id === "story") { var y = window.scrollY; render(false); window.scrollTo(0, y); } });
   /* NeoCommand card: business, trade, town, website, ads (Google / Meta steps only when the card runs them), CRM location */
   if (clientRef) {
     assist({ action: "card", client: clientRef }).then(function(c) {
@@ -1075,6 +1175,17 @@ function init() {
       saveLocal(st); var y = window.scrollY; render(false); window.scrollTo(0, y);
     });
   }
+}
+/* story-only page for existing clients: one screen, autosaves to this device and to us (debounced), no wizard */
+function initStory(root) {
+  SCREENS = [{ id: "story", t: "Your story", req: [], vid: "story" }]; cur = 0;
+  document.title = "Your story | Neobolt";
+  $("#nbo-menu").hidden = true; $(".nav").hidden = true; $(".bar").hidden = true;
+  storySentHash = st.storySentHash || null;
+  render(false);
+  storyLoad(function() { var y = window.scrollY; render(false); window.scrollTo(0, y); });
+  window.addEventListener("pagehide", function() { if (storyT) storySave("leave"); });
+  document.addEventListener("visibilitychange", function() { if (document.visibilityState === "hidden" && storyT) storySave("leave"); });
 }
 /* v1 prefilled mode: clients/<ref>.json (public business facts only) still fills blanks + ticks steps */
 function legacyJson() {
