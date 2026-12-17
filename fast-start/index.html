@@ -1,0 +1,217 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fast start | Neobolt</title><meta name="robots" content="noindex,nofollow">
+<!--
+NEOBOLT FAST START (Plan C: $0 setup + 15%), 16 Dec 2026. One short page, 6 sections, one Send button.
+Link: https://hagenandersen.github.io/neobolt-welcome/fast-start/?t=<token>&name=<First>&biz=<Business>
+Make links: python3 "HQ/setup_workers/plan_c_autosetup.py" --make-link --name Mike --biz "Mike's Pressure Washing"
+Submit = Supabase onboarding_responses row, plan "C", client_slug "fastc-<token>", setup_token = token (publishable key, insert-only).
+Same slug again = DB trigger merges answers, so Send can be pressed twice. Token starting "test" => slug "test-fastc-..." (no tasks, no pings).
+Photos use the setup-assist edge function (signed upload to private bucket setup-uploads/<slug>/).
+Fill in CONFIG.CARD_URL (Stripe setup link, from HQ/STRIPE PLAN C/plan_c_card.py) and CONFIG.META_VIDEO (YouTube/Loom/Vimeo/.mp4) then push.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--g0:#0f1d12;--g1:#1b3020;--lime:#c8f24c;--cream:#efede6;--ink:#0d140e;--mut:#a9b8a6;--line:rgba(239,237,230,.13);--card:rgba(239,237,230,.055);--field:#0c170e;--warn:#ffb86b;--ok:#7be38a}
+html,body{margin:0;background:var(--g0)}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--cream);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.5}
+.nbo{background:radial-gradient(120% 60% at 15% 0%,#24412a 0%,var(--g1) 40%,var(--g0) 100%);min-height:100vh;padding:0 16px 60px;overflow-x:hidden}
+.wrap{max-width:680px;margin:0 auto}a{color:var(--lime);text-underline-offset:3px}
+.top{position:sticky;top:0;z-index:20;margin:0 -16px;padding:12px 16px 10px;background:rgba(15,29,18,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .row{display:flex;align-items:center;justify-content:space-between;max-width:680px;margin:0 auto;font:700 12px/1 Inter;letter-spacing:.14em;text-transform:uppercase;color:#d9ddd3}
+.top b{color:var(--lime)}
+.bar{max-width:680px;margin:9px auto 0;height:7px;border-radius:999px;background:rgba(239,237,230,.1);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .3s}
+h1{font:900 30px/1.1 Inter;margin:26px 0 8px;letter-spacing:-.02em}
+.lead{color:var(--mut);margin:0 0 6px}
+.sec{border:1px solid var(--line);border-radius:18px;background:var(--card);padding:18px 16px 14px;margin-top:18px}
+.sec h2{margin:0 0 4px;font:800 20px/1.2 Inter;color:#fff}.sec h2 span{color:var(--lime);font:700 12px/1 Inter;letter-spacing:.1em;display:block;margin-bottom:6px}
+.sec p.sub{margin:0 0 12px;color:var(--mut);font-size:14.5px}
+.f{margin:0 0 14px}.f>label,.f>.lbl{display:block;font-weight:700;font-size:14.5px;margin:0 0 6px;color:#fff}.req{color:var(--lime)}
+.help{display:block;margin:-3px 0 7px;font-size:13px;color:var(--mut)}
+input[type=text],input[type=email],input[type=tel],input[type=url],input[type=number],select,textarea{display:block;width:100%;padding:13px 14px;border-radius:12px;border:1.5px solid #34503a;background:var(--field);color:#fff;font:500 16px/1.3 Inter;appearance:none}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--lime);box-shadow:0 0 0 3px rgba(200,242,76,.18)}
+.f.miss input,.f.miss select,.f.miss textarea{border-color:var(--warn)}.f.miss>label,.f.miss>.lbl{color:var(--warn)}
+.two{display:grid;gap:0 12px}@media(min-width:600px){.two{grid-template-columns:1fr 1fr}}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1.5px solid #34503a;background:var(--field);cursor:pointer;font-size:15px;line-height:1.4}
+.chk input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:#c8f24c}
+.f.miss .chk{border-color:var(--warn)}
+.opts{display:grid;gap:8px}.opt{min-height:50px;padding:12px 14px;border-radius:12px;border:1.5px solid #34503a;background:var(--field);color:#e6eadf;font:600 15.5px/1.3 Inter;text-align:left;cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--lime);background:rgba(200,242,76,.1);color:#fff}
+ol.path{margin:8px 0 12px;padding:0;list-style:none;counter-reset:p}
+ol.path>li{position:relative;padding:0 0 10px 34px;counter-increment:p;font-size:15px;color:#e6eadf}
+ol.path>li::before{content:counter(p);position:absolute;left:0;top:0;width:23px;height:23px;border-radius:50%;display:grid;place-items:center;background:rgba(239,237,230,.1);color:#fff;font:700 12px/1 Inter}
+kbd{font:inherit;font-weight:700;padding:1px 6px;border-radius:6px;background:rgba(239,237,230,.1);color:#fff;overflow-wrap:anywhere}
+.vid{margin:6px 0 12px;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:16/9}.vid iframe,.vid video{display:block;width:100%;height:100%;border:0}
+.vslot{margin:6px 0 12px;padding:14px;border-radius:14px;border:2px dashed rgba(200,242,76,.55);background:rgba(200,242,76,.05);font:700 13px/1.4 Inter;color:var(--lime)}
+.vslot small{display:block;font-weight:500;color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:56px;padding:15px 18px;border-radius:999px;border:0;background:var(--lime);color:var(--ink);font:800 17px/1 Inter;cursor:pointer;text-decoration:none}
+.btn[disabled]{opacity:.55;cursor:wait}.btn.small{width:auto;min-height:46px;padding:12px 18px;font-size:15px}
+.drop{display:block;padding:16px;border-radius:14px;border:2px dashed #47664d;background:var(--field);text-align:center;cursor:pointer;font-weight:700}.drop small{display:block;font-weight:500;color:var(--mut)}
+.files{margin:8px 0 0;padding:0;list-style:none;font-size:14px;color:var(--mut)}.files li.ok{color:var(--ok)}.files li.bad{color:var(--warn)}
+.status{margin:12px 2px 0;font-size:14.5px;color:var(--lime)}.status.warn{color:var(--warn)}
+.box{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--field);border:1px solid var(--line);font-size:14.5px}
+.mono{font:700 14.5px/1.3 ui-monospace,Menlo,monospace;color:var(--lime);word-break:break-all}
+.done{text-align:center;padding:30px 10px}.done h2{font:900 28px/1.1 Inter;margin:12px 0}
+.foot{margin:28px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:#8f9e8c}
+</style></head><body>
+<div class="nbo"><div class="top"><div class="row"><span>Neobolt &middot; <b>Fast start</b></span><span id="pct">0%</span></div><div class="bar"><i id="barfill"></i></div></div>
+<div class="wrap" id="app">
+<h1 id="hello">Let's get you live.</h1>
+<p class="lead">Six quick parts, about 8 minutes. Same day you finish, we file your texting approval and build your page and ads. No setup fee. We only earn when you do.</p>
+
+<form id="form" novalidate autocomplete="on">
+<section class="sec" data-sec="1"><h2><span>PART 1 OF 6</span>The basics</h2>
+<div class="two">
+<div class="f" data-k="owner_name"><label for="owner_name">Your name <i class="req">*</i></label><input id="owner_name" type="text" autocomplete="name"></div>
+<div class="f" data-k="cell"><label for="cell">Cell (we text you here) <i class="req">*</i></label><input id="cell" type="tel" inputmode="tel" autocomplete="tel"></div>
+<div class="f" data-k="email"><label for="email">Email <i class="req">*</i></label><input id="email" type="email" autocomplete="email"></div>
+<div class="f" data-k="dba"><label for="dba">Business name <i class="req">*</i></label><input id="dba" type="text" autocomplete="organization"></div>
+<div class="f" data-k="trade"><label for="trade">Trade <i class="req">*</i></label><input id="trade" type="text" placeholder="Pressure washing, roofing, HVAC..."></div>
+<div class="f" data-k="avg_job_price"><label for="avg_job_price">Average job price ($) <i class="req">*</i></label><input id="avg_job_price" type="number" inputmode="numeric" min="0" placeholder="450"></div>
+</div>
+<div class="f" data-k="service_area"><label for="service_area">Service area <i class="req">*</i></label><span class="help">Towns and/or zip codes you want jobs from.</span><textarea id="service_area" placeholder="Phoenix, Scottsdale, Tempe, 85004, 85251"></textarea></div>
+<div class="f" data-k="website"><label for="website">Website (if you have one)</label><input id="website" type="url" placeholder="https://"></div>
+</section>
+
+<section class="sec" data-sec="2"><h2><span>PART 2 OF 6</span>Texting approval (A2P)</h2>
+<p class="sub">Carriers make every business register before it can text. Type it exactly like your IRS letter or state filing. We prepare the filing the same day; it is approved a few days later.</p>
+<div class="two">
+<div class="f" data-k="legal_name"><label for="legal_name">Legal business name <i class="req">*</i></label><input id="legal_name" type="text" placeholder="Exactly as filed"></div>
+<div class="f" data-k="entity_type"><label for="entity_type">Entity type <i class="req">*</i></label><select id="entity_type"><option value="">Choose...</option><option>LLC</option><option>Corporation (S or C)</option><option>Partnership</option><option>Sole proprietor</option><option>Other</option></select></div>
+<div class="f" data-k="ein"><label for="ein">EIN <i class="req">*</i></label><span class="help">9 digits. Sole proprietor with no EIN? Type <b>sole proprietor</b>.</span><input id="ein" type="text" inputmode="numeric" placeholder="12-3456789" autocomplete="off"></div>
+<div class="f" data-k="years_in_business"><label for="years_in_business">Years in business <i class="req">*</i></label><input id="years_in_business" type="number" inputmode="numeric" min="0" max="100"></div>
+</div>
+<div class="f" data-k="biz_address"><label for="biz_address">Business address <i class="req">*</i></label><span class="help">Street, city, state, zip. A home address is fine.</span><input id="biz_address" type="text" autocomplete="street-address"></div>
+<div class="f" data-k="a2p_consent"><label class="chk"><input type="checkbox" id="a2p_consent"><span>I confirm the business details above are true and belong to my business. I authorize Neobolt Systems to register my business and its text-message program with the carriers (A2P 10DLC) on my behalf, and I understand carriers can reject a registration if details are wrong. I will only text customers who agree to be texted. <i class="req">*</i></span></label></div>
+</section>
+
+<section class="sec" data-sec="3"><h2><span>PART 3 OF 6</span>Connect your Facebook ads</h2>
+<p class="sub">You run the ads on your own card ($20+ a day). We just need partner access so we can build and run them. It takes 2 minutes.</p>
+<div id="metavid"></div>
+<ol class="path">
+<li>Open <a href="https://business.facebook.com/settings/partners" target="_blank" rel="noopener">Business Settings, Partners</a> (log in as the Page and ad account owner).</li>
+<li>Click <kbd>Add</kbd>, then <kbd>Give a partner access to your assets</kbd>.</li>
+<li>Paste our Business ID <b class="mono" id="bizid">1003510354042185</b> and click <kbd>Add</kbd>.</li>
+<li>Pick your <kbd>Page</kbd>, your <kbd>Ad account</kbd> (and your <kbd>Pixel</kbd> if you have one). Turn on <kbd>Full control</kbd> for each.</li>
+<li>Click <kbd>Save changes</kbd>. No ad account yet? Skip it and tick the Page option below, we will guide you.</li>
+</ol>
+<div class="f" data-k="meta_done"><label class="chk"><input type="checkbox" id="meta_done"><span>Done. I gave Neobolt partner access. <i class="req">*</i></span></label></div>
+</section>
+
+<section class="sec" data-sec="4"><h2><span>PART 4 OF 6</span>Your domain</h2>
+<div class="f" data-k="domain_owned"><div class="lbl">Do you own a domain (like yourcompany.com)? <i class="req">*</i></div>
+<div class="opts"><button type="button" class="opt" data-dom="yes">Yes, I own one</button><button type="button" class="opt" data-dom="no">No, host it on your domain</button></div></div>
+<div id="dom-yes" hidden>
+<div class="f" data-k="domain"><label for="domain">Your domain <i class="req">*</i></label><input id="domain" type="text" placeholder="yourcompany.com" autocapitalize="off"></div>
+<p class="sub">Your funnel will live at <b class="mono" id="godom">go.yourcompany.com</b>. Three steps, at the company where you bought the domain (GoDaddy, Namecheap, Squarespace, etc.):</p>
+<ol class="path">
+<li>Log in and open the domain's <kbd>DNS</kbd> settings.</li>
+<li>Add a new record: Type <kbd>CNAME</kbd>, Name <kbd>go</kbd>, Value <kbd id="cname">sites.ludicrous.cloud</kbd>.</li>
+<li>Save. It goes live in a few minutes to a few hours. We do the rest.</li>
+</ol>
+<div class="f" data-k="cname_done"><label class="chk"><input type="checkbox" id="cname_done"><span>I added the record (or I will ask whoever manages my domain).</span></label></div>
+</div>
+<div id="dom-no" class="box" hidden>No problem. We host your page on our domain and you can move it to yours any time.</div>
+</section>
+
+<section class="sec" data-sec="5"><h2><span>PART 5 OF 6</span>Job photos</h2>
+<p class="sub">At least 5 real photos of your work (phone pictures are best). Real photos get you more calls than stock ones.</p>
+<label class="drop" for="photofile">Tap to add photos<small>Up to 25 MB each</small></label>
+<input id="photofile" type="file" accept="image/*" multiple hidden>
+<ul class="files" id="photolist"></ul>
+<div class="f" data-k="photos_link" style="margin-top:12px"><label for="photos_link">Or paste a link to a folder (Google Drive, Dropbox, iCloud)</label><input id="photos_link" type="url" placeholder="https://"></div>
+</section>
+
+<section class="sec" data-sec="6"><h2><span>PART 6 OF 6</span>Card on file for ads</h2>
+<p class="sub">Your ad spend is billed by Facebook to your card, not ours. This step puts a card on file with us so the 15% commission is easy to settle. Nothing is charged today.</p>
+<div id="cardbtn"></div>
+<div class="f" data-k="card_done" style="margin-top:12px"><label class="chk"><input type="checkbox" id="card_done"><span>Done. My card is on file. <i class="req">*</i></span></label></div>
+</section>
+
+<div style="margin-top:22px"><button class="btn" id="send" type="submit">Send it to Neobolt</button><p class="status" id="status" role="status"></p></div>
+</form>
+
+<div id="thanks" class="done" hidden><h2>You're in. Thank you.</h2><p class="lead">Today we file your texting approval and start building your page and ads. Approval takes a few days. Your ads go live the day it's approved, and we'll text you before anything runs. You can reopen this link to change an answer.</p></div>
+<p class="foot">Questions? Email <a href="mailto:hagen@neoboltsystems.com">hagen@neoboltsystems.com</a>. We never ask for passwords. Never send a password or card number by text or email.</p>
+</div></div>
+<script>
+(function(){
+var CONFIG={
+ SUPABASE_URL:"https://gzlmxyqgbulnwsoxqppx.supabase.co/rest/v1/onboarding_responses",
+ SUPABASE_KEY:"sb_publishable_sPc5lGDw-r-j46Teqp0kbw_acCw19_R", /* publishable only, insert-only */
+ ASSIST:"https://gzlmxyqgbulnwsoxqppx.supabase.co/functions/v1/setup-assist",
+ BUSINESS_ID:"1003510354042185",
+ CNAME:"sites.ludicrous.cloud",
+ CARD_URL:"",   /* PLACEHOLDER: Stripe setup link from HQ/STRIPE PLAN C/plan_c_card.py (or pass ?card=<url>) */
+ META_VIDEO:""  /* PLACEHOLDER: YouTube/Loom/Vimeo/.mp4 link of the "add Neobolt as partner" video */
+};
+var q=new URLSearchParams(location.search), $=function(s){return document.querySelector(s)}, $$=function(s){return Array.prototype.slice.call(document.querySelectorAll(s))};
+var tok=String(q.get("t")||"").toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,40);
+var SLUG=(tok.indexOf("test")===0?"test-fastc-":"fastc-")+tok;
+if(!tok||tok.length<8){$("#app").innerHTML='<h1>This link is missing something.</h1><p class="lead">Ask Hagen for your personal link: hagen@neoboltsystems.com</p>';return;}
+var KEYS=["owner_name","cell","email","dba","trade","avg_job_price","service_area","website","legal_name","entity_type","ein","years_in_business","biz_address","domain","photos_link"];
+var REQ=["owner_name","cell","email","dba","trade","avg_job_price","service_area","legal_name","entity_type","ein","years_in_business","biz_address"];
+var CHK=["a2p_consent","meta_done","cname_done","card_done"], st={dom:"",files:[]}, LS="nbfast:"+tok;
+var first=(q.get("name")||"").slice(0,40), biz=(q.get("biz")||"").slice(0,80);
+if(first)$("#hello").textContent="Let's get you live, "+first+".";
+if(biz)$("#dba").value=biz; if(first)$("#owner_name").value=first;
+try{var sv=JSON.parse(localStorage.getItem(LS)||"null");if(sv){KEYS.forEach(function(k){if(sv.a&&sv.a[k])$("#"+k).value=sv.a[k]});CHK.forEach(function(k){if(sv.c&&sv.c[k])$("#"+k).checked=true});st.dom=sv.dom||"";st.files=sv.files||[]}}catch(e){}
+/* meta video / placeholder */
+(function(){var u=CONFIG.META_VIDEO,box=$("#metavid");
+ if(!u){box.innerHTML='<div class="vslot">Video goes here: how to add Neobolt as a partner (about 60 seconds)<small>Until it is added, follow the 5 steps below.</small></div>';if(q.get("slots")!=="1")box.hidden=true;return}
+ var m=u.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/),l=u.match(/loom\.com\/share\/(\w+)/),v=u.match(/vimeo\.com\/(\d+)/);
+ box.innerHTML='<div class="vid">'+(m?'<iframe src="https://www.youtube.com/embed/'+m[1]+'" allowfullscreen></iframe>':l?'<iframe src="https://www.loom.com/embed/'+l[1]+'" allowfullscreen></iframe>':v?'<iframe src="https://player.vimeo.com/video/'+v[1]+'" allowfullscreen></iframe>':'<video src="'+u.replace(/"/g,"")+'" controls playsinline></video>')+'</div>';})();
+/* card step */
+(function(){var u=q.get("card")||CONFIG.CARD_URL;if(/^https:\/\/(buy|checkout|billing)\.stripe\.com\//.test(u))$("#cardbtn").innerHTML='<a class="btn small" target="_blank" rel="noopener" href="'+u+'">Put my card on file</a>';
+ else $("#cardbtn").innerHTML='<div class="box">Your card link is being prepared. Tick "Done" later by reopening this page, or we will text it to you.</div>';})();
+$("#bizid").textContent=CONFIG.BUSINESS_ID;$("#cname").textContent=CONFIG.CNAME;
+function setDom(v){st.dom=v;$$("[data-dom]").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-dom")===v))});$("#dom-yes").hidden=v!=="yes";$("#dom-no").hidden=v!=="no";save();prog()}
+$$("[data-dom]").forEach(function(b){b.onclick=function(){setDom(b.getAttribute("data-dom"))}});setDom(st.dom);
+function dm(){return String($("#domain").value||"").trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\/.*$/,"")}
+$("#domain").addEventListener("input",function(){$("#godom").textContent="go."+(dm()||"yourcompany.com")});$("#godom").textContent="go."+(dm()||"yourcompany.com");
+function val(k){return String($("#"+k).value||"").trim()}
+function data(){var a={};KEYS.forEach(function(k){if(val(k))a[k]=val(k)});if(a.domain)a.domain=dm();var c={};CHK.forEach(function(k){c[k]=$("#"+k).checked});return{a:a,c:c}}
+function save(){try{var d=data();localStorage.setItem(LS,JSON.stringify({a:d.a,c:d.c,dom:st.dom,files:st.files}))}catch(e){}}
+function missing(){var m=[];REQ.forEach(function(k){if(!val(k))m.push(k)});
+ var e=val("ein").replace(/[^0-9]/g,""),sp=/sole/i.test(val("ein"));if(val("ein")&&!sp&&e.length!==9)m.push("ein");
+ if(val("cell")&&val("cell").replace(/\D/g,"").length<10)m.push("cell");
+ if(val("email")&&!/^\S+@\S+\.\S+$/.test(val("email")))m.push("email");
+ if(!$("#a2p_consent").checked)m.push("a2p_consent");if(!$("#meta_done").checked)m.push("meta_done");
+ if(!st.dom)m.push("domain_owned");else if(st.dom==="yes"&&!dm())m.push("domain");
+ if(st.files.length<5&&!val("photos_link"))m.push("photos_link");
+ if(!$("#card_done").checked&&/^https:/.test(q.get("card")||CONFIG.CARD_URL))m.push("card_done");
+ return m}
+function prog(){var tot=REQ.length+5,miss=missing().length,pct=Math.max(0,Math.round(100*(tot-Math.min(miss,tot))/tot));$("#pct").textContent=pct+"%";$("#barfill").style.width=pct+"%"}
+$("#form").addEventListener("input",function(){save();prog()});$("#form").addEventListener("change",function(){save();prog()});prog();
+/* photos */
+function assist(b){return fetch(CONFIG.ASSIST,{method:"POST",headers:{"Content-Type":"application/json",apikey:CONFIG.SUPABASE_KEY},body:JSON.stringify(b)}).then(function(r){return r.json()}).catch(function(){return null})}
+function listFiles(){var ul=$("#photolist");st.files.forEach(function(n){var li=document.createElement("li");li.className="ok";li.textContent="Added: "+n;ul.appendChild(li)})}listFiles();
+$("#photofile").addEventListener("change",function(e){var ul=$("#photolist");Array.prototype.forEach.call(e.target.files,function(f){
+ var li=document.createElement("li");li.textContent="Uploading "+f.name+"...";ul.appendChild(li);
+ if(f.size>25*1048576){li.className="bad";li.textContent=f.name+": over 25 MB. Use a folder link.";return}
+ assist({action:"upload",folder:SLUG,name:f.name,type:f.type,size:f.size}).then(function(r){
+  if(!r||!r.ok){li.className="bad";li.textContent=f.name+": "+((r&&r.error)||"upload failed");return}
+  return fetch(r.url,{method:"PUT",headers:{"Content-Type":f.type||"application/octet-stream","x-upsert":"false"},body:f}).then(function(x){
+   if(!x.ok){li.className="bad";li.textContent=f.name+": file type not allowed. Use a folder link.";return}
+   li.className="ok";li.textContent="Added: "+f.name;st.files.push(f.name);save();prog()})}).catch(function(){li.className="bad";li.textContent=f.name+": upload failed. Use a folder link."})});e.target.value=""});
+/* submit */
+$("#form").addEventListener("submit",function(ev){ev.preventDefault();var m=missing(),s=$("#status");
+ $$(".f.miss").forEach(function(x){x.classList.remove("miss")});
+ if(m.length){m.forEach(function(k){var el=document.querySelector('[data-k="'+k+'"]');if(el)el.classList.add("miss")});
+  var f=document.querySelector(".f.miss");if(f)f.scrollIntoView({behavior:"smooth",block:"center"});
+  s.className="status warn";s.textContent=m.length+" thing"+(m.length>1?"s":"")+" still needed (marked orange)."+(m.indexOf("photos_link")>-1?" Photos: add 5 or paste a folder link.":"");return}
+ var d=data(),a=d.a,ts=new Date().toISOString();
+ a.sole_prop=/sole/i.test(a.ein||"")||a.entity_type==="Sole proprietor"?"yes":"no";
+ a.a2p_consent="yes, ticked "+ts;a.a2p_consent_text="Client attests details are true and authorizes Neobolt Systems to register the business and its text program with carriers (A2P 10DLC).";
+ a.meta_partner_done="yes";a.meta_business_id=CONFIG.BUSINESS_ID;a.domain_owned=st.dom;a.cname_go_done=d.c.cname_done?"yes":"no";
+ a.photo_count=String(st.files.length);if(st.files.length)a.uploads=st.files.length+" file(s) in Supabase storage bucket setup-uploads/"+SLUG+"/";
+ a.card_on_file_ticked=d.c.card_done?"yes":"no";a.plan_label="C: $0 setup + 15%, client pays Meta ads from own card ($20+/day)";
+ a.source="fast-start";a.submitted_at=ts;a.setup_token=tok;
+ var steps={biz:true,a2p_info:true,meta_partner:!!d.c.meta_done,domain:st.dom==="no"||!!d.c.cname_done,photos:st.files.length>=5||!!a.photos_link,card:!!d.c.card_done};
+ var b=$("#send");b.disabled=true;s.className="status";s.textContent="Sending...";
+ fetch(CONFIG.SUPABASE_URL,{method:"POST",headers:{apikey:CONFIG.SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
+  body:JSON.stringify({client_slug:SLUG,first_name:(a.owner_name||"").split(" ")[0]||null,business:a.dba||null,plan:"C",answers:a,steps_done:steps,setup_token:tok,user_agent:String(navigator.userAgent||"").slice(0,200)})})
+ .then(function(r){if(!r.ok)throw new Error(r.status);$("#form").hidden=true;$("#thanks").hidden=false;window.scrollTo(0,0);try{localStorage.setItem(LS+":sent","1")}catch(e){}})
+ .catch(function(){b.disabled=false;s.className="status warn";s.innerHTML='That did not go through, your answers are saved on this device. Try again in a minute or email <a href="mailto:hagen@neoboltsystems.com">Hagen</a>.'})});
+})();
+</script></body></html>
